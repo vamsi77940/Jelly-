@@ -41,7 +41,7 @@ Clone the repository and install dependencies:
 
 ```bash
 # Clone the repository
-git clone https://github.com/kodurupakasaimanideep/Jelly-.git
+git clone https://github.com/vamsi77940/Jelly-.git
 cd life-assist
 
 # Install dependencies
@@ -95,6 +95,22 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 
 ---
 
+## ☁️ Vercel Deployment
+
+This repository keeps the app in `life-assist/`. For the `jelly` Vercel project, set:
+
+- **Root Directory**: `life-assist`
+- **Framework Preset**: Vite
+- **Install Command**: `npm ci`
+- **Build Command**: `npm run build`
+- **Output Directory**: `dist`
+
+The nested `life-assist/vercel.json` contains these settings. The root `vercel.json` supports Vercel projects configured at the repository root.
+
+For Firebase login and account sync, configure the `VITE_FIREBASE_*` web app variables in Vercel. Configure `VITE_RECAPTCHA_SITE_KEY` for App Check, and set `VITE_ASSISTANT_API_URL` only after the Firebase `assistantChat` function is deployed.
+
+---
+
 ## 🔒 Firebase Backend Setup (Optional)
 
 If you prefer to run the secure server-side AI proxy instead of entering a client-side API key in Settings:
@@ -131,7 +147,7 @@ git add .
 git commit -m "feat: complete lifeassist OS with backend, storage sync, and fixes"
 
 # Add remote repository
-git remote add origin https://github.com/kodurupakasaimanideep/Jelly-.git
+git remote add origin https://github.com/vamsi77940/Jelly-.git
 
 # Push to main branch
 git branch -M main
