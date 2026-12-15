@@ -79,7 +79,7 @@ export function HabitGrid() {
   const toggleDate = useHabitsStore((s) => s.toggleDate);
   const deleteHabit = useHabitsStore((s) => s.deleteHabit);
   const currentStreak = useHabitsStore((s) => s.currentStreak);
-  const addXp = useProgressStore((s) => s.addXp);
+  const awardHabitCheckIn = useProgressStore((s) => s.awardHabitCheckIn);
   const showToast = useUIStore((s) => s.showToast);
 
   // Get days in the current month
@@ -98,6 +98,7 @@ export function HabitGrid() {
       };
     });
   }, []);
+  const currentMonthKey = daysInMonth[0]?.dateStr.slice(0, 7) ?? '';
 
   const monthName = useMemo(() => {
     return new Date().toLocaleString('default', { month: 'long' });
@@ -119,12 +120,12 @@ export function HabitGrid() {
     toggleDate(habit.id, dateStr);
     
     if (!isDone) {
-      addXp(5);
-      showToast(`${habit.name} completed! (+5 XP)`, 'success');
+      const awarded = awardHabitCheckIn(habit.id, dateStr);
+      showToast(`${habit.name} completed!${awarded ? ' (+5 XP)' : ''}`, 'success');
     } else {
       showToast(`${habit.name} unchecked.`, 'default');
     }
-  }, [toggleDate, addXp, showToast]);
+  }, [toggleDate, awardHabitCheckIn, showToast]);
 
   return (
     <Card className="w-full overflow-hidden p-6 bg-slate-950/40 border-slate-900/80 shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
@@ -153,11 +154,7 @@ export function HabitGrid() {
               const streak = currentStreak(habit);
               const colors = COLOR_MAP[habit.color] || COLOR_MAP.cyan;
               
-              const currentMonthCheckins = habit.checkIns.filter(c => {
-                const checkDate = new Date(c);
-                const now = new Date();
-                return checkDate.getMonth() === now.getMonth() && checkDate.getFullYear() === now.getFullYear();
-              }).length;
+              const currentMonthCheckins = habit.checkIns.filter((checkIn) => checkIn.startsWith(currentMonthKey)).length;
               
               const monthlyProgressPct = Math.round((currentMonthCheckins / daysInMonth.length) * 100);
 
@@ -207,7 +204,7 @@ export function HabitGrid() {
                   <div className="shrink-0 flex flex-col items-end">
                     <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">Streak</span>
                     <span className="text-xs font-semibold text-accent-amber bg-accent-amber/10 border border-accent-amber/20 px-2 py-0.5 rounded-[4px] mt-0.5 flex items-center gap-0.5">
-                      🔥 {streak}
+                      ?? {streak}
                     </span>
                   </div>
                 </div>
@@ -244,7 +241,7 @@ export function HabitGrid() {
               })}
             </div>
 
-            {/* Checkbox Rows — uses memoized GridCell for perf */}
+            {/* Checkbox Rows - uses memoized GridCell for perf */}
             <div className="flex flex-col">
               {habits.map((habit) => (
                 <GridRow key={habit.id} habit={habit} daysInMonth={daysInMonth} onCellToggle={handleCellToggle} />
@@ -259,7 +256,7 @@ export function HabitGrid() {
   );
 }
 
-// Memoized row for a single habit — only re-renders when that habit's checkIns change
+// Memoized row for a single habit - only re-renders when that habit's checkIns change
 const GridRow = memo(function GridRow({
   habit,
   daysInMonth,
@@ -291,4 +288,5 @@ const GridRow = memo(function GridRow({
     </div>
   );
 });
+
 

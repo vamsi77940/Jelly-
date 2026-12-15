@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Plus, NotebookPen, Filter, Archive } from 'lucide-react';
+import { Plus, NotebookPen, Filter, Archive, Search } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useNotesStore } from '@/store/useNotesStore';
@@ -17,11 +17,18 @@ export function NotesPage() {
   
   const [activeTab, setActiveTab] = useState<Tab>('active');
   const [categoryFilter, setCategoryFilter] = useState<NoteCategory | 'all'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const filteredNotes = useMemo(() => {
     let filtered = notes.filter(n => activeTab === 'archived' ? n.archived : !n.archived);
     if (categoryFilter !== 'all') {
       filtered = filtered.filter(n => n.category === categoryFilter);
+    }
+    const query = searchQuery.trim().toLocaleLowerCase();
+    if (query) {
+      filtered = filtered.filter((note) =>
+        `${note.title} ${note.content.replace(/<[^>]*>/g, ' ')}`.toLocaleLowerCase().includes(query)
+      );
     }
     // Sort: Pinned first, then by date (newest first)
     return filtered.sort((a, b) => {
@@ -29,7 +36,7 @@ export function NotesPage() {
       if (!a.pinned && b.pinned) return 1;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  }, [notes, activeTab, categoryFilter]);
+  }, [notes, activeTab, categoryFilter, searchQuery]);
 
   return (
     <div className="space-y-6 pt-4">
@@ -57,6 +64,15 @@ export function NotesPage() {
       </div>
 
       <div className="flex items-center gap-2 mb-6">
+        <Search size={14} className="text-ink-muted" />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Search notes"
+          aria-label="Search notes"
+          className="w-48 bg-transparent text-sm text-ink-primary placeholder:text-ink-faint outline-none border-b border-white/10 focus:border-accent-cyan/50 py-1"
+        />
         <Filter size={14} className="text-ink-muted" />
         <select
           value={categoryFilter}
@@ -90,3 +106,4 @@ export function NotesPage() {
     </div>
   );
 }
+

@@ -54,26 +54,30 @@ export function AddTaskModal() {
 
   function handleSubmit() {
     if (!title.trim()) return;
-    
-    if (editMode && taskToEdit) {
-      updateTask(taskToEdit.id, { 
-        title, 
-        dueDate: date || null, 
-        dueTime: time || null, 
-        priority, 
-        repeat 
-      });
-      showToast('Task updated.', 'success');
-    } else {
-      const task = addTask({ title, dueDate: date || null, dueTime: time || null, priority, repeat });
-      if (reminder && date && time) {
-        addAlarm({ title: `Task reminder: ${title}`, time, repeat: 'once', linkedTaskId: task.id });
-      }
-      showToast('Task added.', 'success');
-    }
 
-    reset();
-    closeModal();
+    try {
+      if (editMode && taskToEdit) {
+        updateTask(taskToEdit.id, {
+          title,
+          dueDate: date || null,
+          dueTime: time || null,
+          priority,
+          repeat,
+        });
+        showToast('Task updated.', 'success');
+      } else {
+        const task = addTask({ title, dueDate: date || null, dueTime: time || null, priority, repeat });
+        if (reminder && date && time) {
+          addAlarm({ title: `Task reminder: ${title}`, time, repeat: 'once', linkedTaskId: task.id });
+        }
+        showToast('Task added.', 'success');
+      }
+
+      reset();
+      closeModal();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Could not save the task.', 'warning');
+    }
   }
 
   return (
@@ -167,3 +171,4 @@ export function AddTaskModal() {
     </Modal>
   );
 }
+

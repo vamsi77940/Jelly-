@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { IconButton } from '@/components/ui/IconButton';
 import { Card } from '@/components/ui/Card';
 import { formatShortDate } from '@/lib/time';
+import { sanitizeNoteHtml } from '@/lib/sanitizeNoteHtml';
 import { useNotesStore } from '@/store/useNotesStore';
 import { useUIStore } from '@/store/useUIStore';
 import type { Note } from '@/types';
@@ -71,9 +72,10 @@ export function NoteCard({ note, style }: { note: Note; style?: CSSProperties })
       {/* HTML content from TipTap */}
       <div 
         className="prose prose-sm prose-invert text-ink-muted flex-1 line-clamp-6 mb-3 opacity-90"
-        dangerouslySetInnerHTML={{ __html: note.content }} 
+        dangerouslySetInnerHTML={{ __html: sanitizeNoteHtml(note.content) }}
       />
       <p className="text-xs text-ink-faint mt-auto">{formatShortDate(note.createdAt)}</p>
     </Card>
   );
 }
+

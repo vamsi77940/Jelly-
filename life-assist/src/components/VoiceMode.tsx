@@ -14,6 +14,7 @@ export function VoiceMode() {
   const lastSpokenIdRef = useRef<string | null>(null);
 
   const voiceOutputEnabled = useSettingsStore((s) => s.settings.voiceOutputEnabled);
+  const lowPerformanceMode = useSettingsStore((s) => s.settings.lowPerformanceMode);
 
   const { isListening, start, stop } = useSpeechRecognition(
     (text) => {
@@ -39,7 +40,7 @@ export function VoiceMode() {
       stop();
       cancelSpeech();
     }
-  }, [isVoiceModeOpen]); // eslint-disable-line
+  }, [isVoiceModeOpen, stop]);
 
   // Manage microphone state based on assistant state machine
   useEffect(() => {
@@ -56,7 +57,7 @@ export function VoiceMode() {
     } else {
       stop();
     }
-  }, [isVoiceModeOpen, isThinking, isSpeaking, error]); // eslint-disable-line
+  }, [isVoiceModeOpen, isThinking, isSpeaking, error, start, stop]);
 
   // Read assistant replies aloud
   useEffect(() => {
@@ -73,7 +74,7 @@ export function VoiceMode() {
         setIsSpeaking(false);
       },
     });
-  }, [messages, voiceOutputEnabled, isVoiceModeOpen]); // eslint-disable-line
+  }, [messages, voiceOutputEnabled, isVoiceModeOpen]);
 
   // Cancel speech on close
   useEffect(() => {
@@ -144,7 +145,7 @@ export function VoiceMode() {
               className="px-4 py-2 rounded-full border border-white/20 hover:border-white/40 text-xs font-medium text-white/70 hover:text-white transition-all bg-white/5 cursor-pointer select-none"
               title="Toggle Graphics Performance Mode"
             >
-              {useSettingsStore((s) => s.settings.lowPerformanceMode) ? "🔋 2D Mode" : "⚡ 3D Mode"}
+              {lowPerformanceMode ? "?? 2D Mode" : "? 3D Mode"}
             </button>
 
             <button 
@@ -161,7 +162,7 @@ export function VoiceMode() {
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.6, ease: 'easeOut', delay: 0.2 }}
             >
-              {useSettingsStore((s) => s.settings.lowPerformanceMode) ? (
+              {lowPerformanceMode ? (
                 <div className="relative flex items-center justify-center h-[280px] w-[280px]">
                   {/* Outer pulsating wave */}
                   <div className={`absolute inset-0 rounded-full border-2 animate-ping opacity-35 duration-1000 ${
@@ -272,4 +273,5 @@ export function VoiceMode() {
     </AnimatePresence>
   );
 }
+
 

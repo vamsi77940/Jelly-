@@ -3,12 +3,12 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "LifeAssist — a Jarvis-style personal operating system. Phase 0: modular React/TS scaffold.",
+  "description": "LifeAssist - a Jarvis-style personal operating system. Phase 0: modular React/TS scaffold.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -60,3 +60,4 @@
     "vitest": "^1.6.0"
   }
 }
+

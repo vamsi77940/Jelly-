@@ -308,7 +308,7 @@ export function CalendarPage() {
               <span>Keyboard Shortcuts</span>
             </div>
             <ul className="space-y-1">
-              <li><kbd className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 font-mono">←</kbd> / <kbd className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 font-mono">→</kbd> Move daily focus</li>
+              <li><kbd className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 font-mono"></kbd> / <kbd className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 font-mono"></kbd> Move daily focus</li>
               <li><kbd className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 font-mono">T</kbd> Jump to current day</li>
             </ul>
           </Card>
@@ -323,7 +323,7 @@ export function CalendarPage() {
                   {displaySelectedDate}
                 </h3>
                 <span className="text-xs font-mono font-medium text-ink-muted">
-                  {dailyEvents.length} events · {dailyTasks.filter(t => !t.completed).length} tasks · {dailyBlocks.length} blocks
+                  {dailyEvents.length} events � {dailyTasks.filter(t => !t.completed).length} tasks � {dailyBlocks.length} blocks
                 </span>
               </div>
 
@@ -345,7 +345,7 @@ export function CalendarPage() {
                           } ${colors.chip}`}
                         >
                           <span className="font-mono text-[11px] opacity-70 shrink-0">
-                            {block.startTime}–{block.endTime}
+                            {block.startTime}-{block.endTime}
                           </span>
                           <span className="flex-1 font-medium truncate">{block.title}</span>
                           <span className="opacity-50 uppercase text-[10px] shrink-0">{block.type.replace('-', ' ')}</span>
@@ -362,7 +362,7 @@ export function CalendarPage() {
                             onClick={() => deleteBlock(block.id)}
                             className="ml-0.5 text-ink-muted hover:text-red-400 transition-colors text-[10px]"
                             title="Remove block"
-                          >✕</button>
+                          >?</button>
                         </div>
                       );
                     })}
@@ -375,6 +375,7 @@ export function CalendarPage() {
                 tasks={dailyTasks}
                 events={dailyEvents}
                 onHourClick={(time) => openModal('addEvent', { date: selectedKey, time })}
+                onEditEvent={(eventId) => openModal('addEvent', { eventId })}
                 onDeleteEvent={deleteEvent}
                 onToggleTask={toggleTask}
               />
@@ -411,7 +412,7 @@ export function CalendarPage() {
                           {displayDay}
                         </button>
                         <span className="text-[10px] text-ink-muted font-mono">
-                          {dayEvents.length} events · {dayTasks.length} tasks · {dayBlocks.length} AI blocks
+                          {dayEvents.length} events � {dayTasks.length} tasks � {dayBlocks.length} AI blocks
                         </span>
                       </div>
 
@@ -421,7 +422,9 @@ export function CalendarPage() {
                           const style = CATEGORY_COLORS[event.category] || CATEGORY_COLORS.other;
                           return (
                             <div key={event.id} className={`flex items-center justify-between p-2 rounded-lg border text-xs ${style.bg} ${style.border} ${style.text}`}>
-                              <span className="font-semibold truncate">{event.title}</span>
+                              <button onClick={() => openModal('addEvent', { eventId: event.id })} className="font-semibold truncate text-left hover:underline" aria-label={`Edit ${event.title}`}>
+                                {event.title}
+                              </button>
                               {event.time && <span className="font-mono text-[10px] opacity-75">{event.time}</span>}
                             </div>
                           );
@@ -433,7 +436,7 @@ export function CalendarPage() {
                           return (
                             <div key={block.id} className={`flex items-center justify-between p-2 rounded-lg border text-xs ${colors.chip} ${block.done ? 'opacity-40 line-through' : ''}`}>
                               <span className="font-medium truncate">{block.title}</span>
-                              <span className="font-mono text-[10px] opacity-75 shrink-0">{block.startTime}–{block.endTime}</span>
+                              <span className="font-mono text-[10px] opacity-75 shrink-0">{block.startTime}-{block.endTime}</span>
                             </div>
                           );
                         })}
@@ -534,3 +537,4 @@ export function CalendarPage() {
     </div>
   );
 }
+

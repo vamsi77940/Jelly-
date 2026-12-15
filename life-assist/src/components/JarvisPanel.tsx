@@ -25,8 +25,7 @@ export function JarvisPanel({ maxResults = 3, emptyText }: JarvisPanelProps) {
   const navigate = useNavigate();
 
   const toggleDate = useHabitsStore((s) => s.toggleDate);
-  const habits = useHabitsStore((s) => s.habits);
-  const addXp = useProgressStore((s) => s.addXp);
+  const awardHabitCheckIn = useProgressStore((s) => s.awardHabitCheckIn);
   const showToast = useUIStore((s) => s.showToast);
 
   if (suggestions.length === 0 && !emptyText) return null;
@@ -64,12 +63,16 @@ export function JarvisPanel({ maxResults = 3, emptyText }: JarvisPanelProps) {
 
               const handleAction = () => {
                 if (isHabitReminder && habitId) {
-                  const habit = habits.find((h) => h.id === habitId);
+                  const habit = useHabitsStore.getState().habits.find((h) => h.id === habitId);
                   if (habit) {
                     const todayStr = toLocalDateString();
+                    if (habit.checkIns.includes(todayStr)) {
+                      showToast(`"${habit.name}" is already complete today.`, 'default');
+                      return;
+                    }
                     toggleDate(habitId, todayStr);
-                    addXp(5);
-                    showToast(`"${habit.name}" completed! (+5 XP)`, 'success');
+                    const awarded = awardHabitCheckIn(habitId, todayStr);
+                    showToast(`"${habit.name}" completed!${awarded ? ' (+5 XP)' : ''}`, 'success');
                   }
                 } else if (s.actionTo) {
                   navigate(s.actionTo);
@@ -119,3 +122,4 @@ export function JarvisPanel({ maxResults = 3, emptyText }: JarvisPanelProps) {
     </motion.div>
   );
 }
+

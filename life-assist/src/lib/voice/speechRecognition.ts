@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 function getRecognitionCtor(): { new (): SpeechRecognition } | null {
   if (typeof window === 'undefined') return null;
@@ -13,7 +13,7 @@ export interface UseSpeechRecognitionResult {
   isSupported: boolean;
   isListening: boolean;
   error: string | null;
-  /** Starts listening. No-op if unsupported or already listening — safe to call from a click handler unconditionally. */
+  /** Starts listening. No-op if unsupported or already listening - safe to call from a click handler unconditionally. */
   start: () => void;
   stop: () => void;
 }
@@ -46,7 +46,7 @@ export function useSpeechRecognition(
     };
   }, []);
 
-  function start() {
+  const start = useCallback(() => {
     if (!isSupported || isListening) return;
     const Ctor = getRecognitionCtor();
     if (!Ctor) return;
@@ -86,7 +86,7 @@ export function useSpeechRecognition(
     };
 
     recognition.onerror = (event) => {
-      // "no-speech" and "aborted" fire on ordinary silence/stop — not real errors, don't surface them.
+      // "no-speech" and "aborted" fire on ordinary silence/stop - not real errors, don't surface them.
       if (event.error !== 'no-speech' && event.error !== 'aborted') {
         setError(
           event.error === 'not-allowed'
@@ -108,16 +108,17 @@ export function useSpeechRecognition(
     setError(null);
     setIsListening(true);
     recognition.start();
-  }
+  }, [isListening, isSupported]);
 
-  function stop() {
+  const stop = useCallback(() => {
     recognitionRef.current?.stop();
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
     }
-  }
+  }, []);
 
   const result: UseSpeechRecognitionResult = { isSupported, isListening, error, start, stop };
   return result;
 }
+
 

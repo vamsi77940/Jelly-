@@ -1,8 +1,8 @@
 {
   "framework": "vite",
-  "buildCommand": "vite build",
-  "outputDirectory": "dist",
-  "installCommand": "npm install",
+  "buildCommand": "npm --prefix life-assist run build",
+  "outputDirectory": "life-assist/dist",
+  "installCommand": "npm --prefix life-assist ci",
   "rewrites": [
     {
       "source": "/(.*)",
@@ -10,3 +10,4 @@
     }
   ]
 }
+

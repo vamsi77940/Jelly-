@@ -12,13 +12,15 @@ export type ModalName =
   | 'addEvent'
   | null;
 
+type ModalPayload = string | { date?: string; time?: string; eventId?: string };
+
 interface UIState {
   toasts: ToastMessage[];
   activeModal: ModalName;
-  modalPayload: any; // Used to pass IDs (like taskId for editing)
+  modalPayload: ModalPayload | null;
   showToast: (text: string, tone?: ToastMessage['tone']) => void;
   dismissToast: (id: string) => void;
-  openModal: (modal: Exclude<ModalName, null>, payload?: any) => void;
+  openModal: (modal: Exclude<ModalName, null>, payload?: ModalPayload) => void;
   closeModal: () => void;
 }
 
@@ -34,6 +36,7 @@ export const useUIStore = create<UIState>((set) => ({
     }, 3200);
   },
   dismissToast: (id) => set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
-  openModal: (modal, payload) => set({ activeModal: modal, modalPayload: payload }),
+  openModal: (modal, payload) => set({ activeModal: modal, modalPayload: payload ?? null }),
   closeModal: () => set({ activeModal: null, modalPayload: null }),
 }));
+

@@ -3,10 +3,10 @@ import type { AiClient, AiTurn, AiTool } from './types';
 const MODEL = 'gemini-2.5-flash';
 
 /**
- * ⚠️ Development-only client.
+ * ?? Development-only client.
  *
  * This calls Google's API directly from the browser with a key the person
- * pastes into Settings themselves — the same limitation the original
+ * pastes into Settings themselves - the same limitation the original
  * LifeAssist prototype had. It's fine for local/personal use on a device
  * only you control, but the key IS visible in network requests and browser
  * storage, so it must never be used in a deployed multi-user build.
@@ -16,7 +16,7 @@ const MODEL = 'gemini-2.5-flash';
  * implements stays the same, so no UI code changes when that swap happens.
  */
 export class GeminiDevClient implements AiClient {
-  label = 'Gemini · local dev key';
+  label = 'Gemini � local dev key';
 
   constructor(private apiKey: string) {}
 
@@ -57,7 +57,7 @@ CRITICAL: Keep your final verbal text response extremely brief, concise, and dir
     const maxLoops = 8; // safeguard against infinite loops
 
     while (loopCount < maxLoops) {
-      let requestBody: any = { 
+    const requestBody: any = {
         contents,
         systemInstruction
       };
@@ -144,3 +144,4 @@ CRITICAL: Keep your final verbal text response extremely brief, concise, and dir
     throw new Error('Exceeded maximum tool execution turns.');
   }
 }
+

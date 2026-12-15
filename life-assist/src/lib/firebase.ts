@@ -86,4 +86,17 @@ export async function getAppCheckToken(): Promise<string | null> {
   }
 }
 
+/** Returns the current Firebase user's ID token for authenticated backend calls. */
+export async function getFirebaseIdToken(): Promise<string | null> {
+  ensureInitialized();
+  if (!auth?.currentUser) return null;
+  try {
+    return await auth.currentUser.getIdToken();
+  } catch (err) {
+    console.error('[firebase] failed to get user ID token', err);
+    return null;
+  }
+}
+
 export { isAppCheckConfigured as isSecureBackendConfigured };
+

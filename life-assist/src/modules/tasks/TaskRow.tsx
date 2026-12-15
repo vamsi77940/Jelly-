@@ -3,7 +3,6 @@ import { IconButton } from '@/components/ui/IconButton';
 import { formatShortDate, isOverdue, formatTimeString, toLocalDateString } from '@/lib/time';
 import { useTasksStore } from '@/store/useTasksStore';
 import { useUIStore } from '@/store/useUIStore';
-import { useProgressStore } from '@/store/useProgressStore';
 import type { Task } from '@/types';
 
 const PRIORITY_DOT: Record<Task['priority'], string> = {
@@ -16,7 +15,6 @@ export function TaskRow({ task }: { task: Task }) {
   const toggleTask = useTasksStore((s) => s.toggleTask);
   const deleteTask = useTasksStore((s) => s.deleteTask);
   const showToast = useUIStore((s) => s.showToast);
-  const addXp = useProgressStore((s) => s.addXp);
   const overdue = !task.completed && isOverdue(task.dueDate, task.dueTime);
 
   return (
@@ -34,7 +32,6 @@ export function TaskRow({ task }: { task: Task }) {
           onChange={() => {
             toggleTask(task.id);
             if (!task.completed) {
-              addXp(10);
               showToast('Task completed. Nice work.', 'success');
             }
           }}
@@ -64,7 +61,7 @@ export function TaskRow({ task }: { task: Task }) {
         </p>
         {task.dueDate && (
           <p className={`text-sm mt-0.5 ${overdue ? 'text-accent-rose' : 'text-ink-muted'}`}>
-            {overdue ? 'Overdue · ' : 'Due '}
+            {overdue ? 'Overdue � ' : 'Due '}
             {formatShortDate(task.dueDate)}
             {task.dueTime ? ` at ${formatTimeString(task.dueTime)}` : ''}
           </p>
@@ -103,3 +100,4 @@ export function TaskRow({ task }: { task: Task }) {
     </div>
   );
 }
+

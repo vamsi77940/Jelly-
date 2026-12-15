@@ -1,9 +1,14 @@
 import { create } from 'zustand';
 
+export interface InstallPromptEvent extends Event {
+  prompt(): Promise<unknown>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 interface PwaState {
-  deferredPrompt: any | null;
+  deferredPrompt: InstallPromptEvent | null;
   isInstallable: boolean;
-  setDeferredPrompt: (prompt: any) => void;
+  setDeferredPrompt: (prompt: InstallPromptEvent) => void;
   clearDeferredPrompt: () => void;
   triggerInstall: () => Promise<boolean>;
 }
@@ -16,11 +21,11 @@ export const usePwaStore = create<PwaState>((set, get) => ({
   triggerInstall: async () => {
     const prompt = get().deferredPrompt;
     if (!prompt) return false;
+    get().clearDeferredPrompt();
 
     try {
-      prompt.prompt();
+      await prompt.prompt();
       const choiceResult = await prompt.userChoice;
-      get().clearDeferredPrompt();
       return choiceResult.outcome === 'accepted';
     } catch (err) {
       console.error('[PWA] Installation prompt failed:', err);
@@ -28,3 +33,4 @@ export const usePwaStore = create<PwaState>((set, get) => ({
     }
   },
 }));
+

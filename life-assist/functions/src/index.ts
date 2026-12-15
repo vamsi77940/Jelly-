@@ -1,7 +1,11 @@
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
+import { initializeApp } from 'firebase-admin/app';
+import { getAppCheck } from 'firebase-admin/app-check';
+import { getAuth } from 'firebase-admin/auth';
 
+initializeApp();
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
 
 const MODEL = 'gemini-2.5-flash';
@@ -16,6 +20,19 @@ interface ChatTurn {
 interface ChatRequestBody {
   history?: ChatTurn[];
   prompt?: string;
+  tools?: ToolDeclaration[];
+  continuation?: ToolContinuation;
+}
+
+interface ToolDeclaration {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
+interface ToolContinuation {
+  modelTurn: { role?: string; parts?: unknown[] };
+  toolResults: Array<{ name: string; output: string }>;
 }
 
 function isValidTurn(t: unknown): t is ChatTurn {
@@ -28,32 +45,77 @@ function isValidTurn(t: unknown): t is ChatTurn {
   );
 }
 
+function isToolDeclaration(t: unknown): t is ToolDeclaration {
+  if (typeof t !== 'object' || t === null) return false;
+  const tool = t as Record<string, unknown>;
+  return typeof tool.name === 'string' && /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(tool.name)
+    && typeof tool.description === 'string' && tool.description.length <= 500
+    && typeof tool.parameters === 'object' && tool.parameters !== null && !Array.isArray(tool.parameters);
+}
+
+function isValidContinuation(t: unknown): t is ToolContinuation {
+  if (typeof t !== 'object' || t === null) return false;
+  const continuation = t as Record<string, unknown>;
+  const modelTurn = continuation.modelTurn as Record<string, unknown> | null;
+  return typeof modelTurn === 'object' && modelTurn !== null
+    && Array.isArray(modelTurn.parts) && modelTurn.parts.length <= 16
+    && Array.isArray(continuation.toolResults) && continuation.toolResults.length <= 16
+    && continuation.toolResults.every((result) => {
+      if (typeof result !== 'object' || result === null) return false;
+      const item = result as Record<string, unknown>;
+      return typeof item.name === 'string' && typeof item.output === 'string' && item.output.length <= 4000;
+    });
+}
+
 /**
  * POST { history: ChatTurn[], prompt: string } -> { text: string }
  *
  * This is the seam the client's AiClient interface (src/lib/ai/types.ts)
- * was built for — the frontend's SecureBackendClient calls this instead of
+ * was built for - the frontend's SecureBackendClient calls this instead of
  * Gemini directly, so the API key never reaches a browser.
  *
- * Protection model (see functions/README.md for the full explanation and
- * why it's the right amount of protection *without* requiring user
- * accounts, which don't exist yet — Phase 7 adds those):
- *   - Firebase App Check (enforceAppCheck) rejects requests that don't
- *     carry a valid token from the real, registered web app — this is
- *     what stops a script or a copy-pasted curl command from hitting this
- *     endpoint and burning your Gemini quota, without needing sign-in.
- *   - CORS is restricted to the deployed app's own origin.
+ * Firebase App Check is verified here because the built-in
+ * enforceAppCheck option applies to callable functions, not onRequest.
  *   - Request size/shape is validated before anything reaches Gemini.
  */
 export const assistantChat = onRequest(
   {
     secrets: [geminiApiKey],
-    cors: true, // tightened via ALLOWED_ORIGIN check below; see functions/README.md
+    cors: true,
     region: 'us-central1',
   },
   async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).json({ error: 'Use POST.' });
+      return;
+    }
+
+    const authorization = req.get('Authorization') ?? '';
+    const bearerToken = /^Bearer\s+(.+)$/i.exec(authorization)?.[1];
+    if (!bearerToken) {
+      res.status(401).json({ error: 'Sign in to use the assistant.' });
+      return;
+    }
+    try {
+      const user = await getAuth().verifyIdToken(bearerToken);
+      if (user.firebase?.sign_in_provider === 'anonymous') {
+        res.status(403).json({ error: 'Create a Jelly account to use the cloud assistant.' });
+        return;
+      }
+    } catch {
+      res.status(401).json({ error: 'Your session is invalid or expired. Sign in again.' });
+      return;
+    }
+
+    const appCheckToken = req.get('X-Firebase-AppCheck');
+    if (!appCheckToken) {
+      res.status(401).json({ error: 'App Check verification failed.' });
+      return;
+    }
+    try {
+      await getAppCheck().verifyToken(appCheckToken);
+    } catch {
+      res.status(401).json({ error: 'App Check verification failed.' });
       return;
     }
 
@@ -64,9 +126,14 @@ export const assistantChat = onRequest(
       return;
     }
 
-    const body = req.body as ChatRequestBody;
+    const body = req.body as ChatRequestBody | null;
+    if (!body || typeof body !== 'object') {
+      res.status(400).json({ error: 'Invalid request body.' });
+      return;
+    }
     const prompt = body.prompt;
     const history = body.history ?? [];
+    const tools = body.tools ?? [];
 
     if (typeof prompt !== 'string' || prompt.length === 0 || prompt.length > MAX_MESSAGE_CHARS) {
       res.status(400).json({ error: 'Invalid prompt.' });
@@ -76,19 +143,47 @@ export const assistantChat = onRequest(
       res.status(400).json({ error: 'Invalid history.' });
       return;
     }
+    if (!Array.isArray(tools) || tools.length > 32 || !tools.every(isToolDeclaration)) {
+      res.status(400).json({ error: 'Invalid tools.' });
+      return;
+    }
+    if (body.continuation !== undefined && !isValidContinuation(body.continuation)) {
+      res.status(400).json({ error: 'Invalid tool continuation.' });
+      return;
+    }
 
     try {
-      const contents = [...history, { role: 'user' as const, text: prompt }].map((turn) => ({
+      const contents: Array<Record<string, unknown>> = [...history, { role: 'user' as const, text: prompt }].map((turn) => ({
         role: turn.role,
         parts: [{ text: turn.text }],
       }));
+
+      if (body.continuation) {
+        contents.push(body.continuation.modelTurn);
+        contents.push({
+          role: 'user',
+          parts: body.continuation.toolResults.map((result) => ({
+            functionResponse: { name: result.name, response: { output: result.output } },
+          })),
+        });
+      }
+
+      const generationConfig: Record<string, unknown> = {
+        contents,
+        systemInstruction: {
+          parts: [{ text: 'You are Jelly, a concise, calm, helpful personal assistant. Use available tools to perform requested actions. Never claim an action succeeded unless its tool result confirms it.' }],
+        },
+      };
+      if (tools.length > 0) {
+        generationConfig.tools = [{ functionDeclarations: tools }];
+      }
 
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${geminiApiKey.value()}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents }),
+          body: JSON.stringify(generationConfig),
         }
       );
 
@@ -99,9 +194,15 @@ export const assistantChat = onRequest(
       }
 
       const result = (await response.json()) as {
-        candidates?: { content?: { parts?: { text?: string }[] } }[];
+        candidates?: { content?: { role?: string; parts?: { text?: string; functionCall?: { name: string; args?: Record<string, unknown> } }[] } }[];
       };
-      const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+      const content = result.candidates?.[0]?.content;
+      const functionCalls = content?.parts?.flatMap((part) => part.functionCall ? [part.functionCall] : []) ?? [];
+      if (functionCalls.length > 0 && content) {
+        res.status(200).json({ toolCalls: functionCalls, modelTurn: content });
+        return;
+      }
+      const text = content?.parts?.map((part) => part.text).filter(Boolean).join('\n');
 
       if (!text) {
         res.status(502).json({ error: 'The assistant returned an empty response.' });
@@ -115,3 +216,4 @@ export const assistantChat = onRequest(
     }
   }
 );
+

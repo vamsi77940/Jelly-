@@ -28,6 +28,11 @@ export function SettingsPage() {
   const profile = useSettingsStore((s) => s.profile);
   const setProfileName = useSettingsStore((s) => s.setProfileName);
   const settings = useSettingsStore((s) => s.settings);
+  const geminiApiKey = useSettingsStore((s) => s.geminiApiKey);
+  const openAIApiKey = useSettingsStore((s) => s.openAIApiKey);
+  const claudeApiKey = useSettingsStore((s) => s.claudeApiKey);
+  const openRouterApiKey = useSettingsStore((s) => s.openRouterApiKey);
+  const ollamaEndpoint = useSettingsStore((s) => s.ollamaEndpoint);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const showToast = useUIStore((s) => s.showToast);
 
@@ -82,7 +87,7 @@ export function SettingsPage() {
       try {
         const parsed = JSON.parse(reader.result as string) as Record<string, unknown>;
         await importAllData(parsed);
-        showToast('Backup restored. Reloading…', 'success');
+        showToast('Backup restored. Reloading.', 'success');
         setTimeout(() => window.location.reload(), 800);
       } catch {
         showToast('That file could not be read as a LifeAssist backup.', 'warning');
@@ -264,7 +269,7 @@ export function SettingsPage() {
                           className={inputClass}
                           value={passwordInput}
                           onChange={(e) => setPasswordInput(e.target.value)}
-                          placeholder="••••••••"
+                          placeholder=""
                           required
                           disabled={authLoading}
                           minLength={6}
@@ -486,7 +491,7 @@ export function SettingsPage() {
                         id="gemini-key"
                         type="password"
                         className={inputClass}
-                        value={useSettingsStore((s) => s.geminiApiKey)}
+                        value={geminiApiKey}
                         onChange={(e) => useSettingsStore.getState().setApiKeys({ geminiApiKey: e.target.value })}
                         placeholder="AIzaSy..."
                       />
@@ -498,7 +503,7 @@ export function SettingsPage() {
                         id="openai-key"
                         type="password"
                         className={inputClass}
-                        value={useSettingsStore((s) => s.openAIApiKey)}
+                        value={openAIApiKey}
                         onChange={(e) => useSettingsStore.getState().setApiKeys({ openAIApiKey: e.target.value })}
                         placeholder="sk-..."
                       />
@@ -510,7 +515,7 @@ export function SettingsPage() {
                         id="claude-key"
                         type="password"
                         className={inputClass}
-                        value={useSettingsStore((s) => s.claudeApiKey)}
+                        value={claudeApiKey}
                         onChange={(e) => useSettingsStore.getState().setApiKeys({ claudeApiKey: e.target.value })}
                         placeholder="sk-ant-..."
                       />
@@ -522,7 +527,7 @@ export function SettingsPage() {
                         id="openrouter-key"
                         type="password"
                         className={inputClass}
-                        value={useSettingsStore((s) => s.openRouterApiKey)}
+                        value={openRouterApiKey}
                         onChange={(e) => useSettingsStore.getState().setApiKeys({ openRouterApiKey: e.target.value })}
                         placeholder="sk-or-v1-..."
                       />
@@ -534,7 +539,7 @@ export function SettingsPage() {
                         id="ollama-url"
                         type="url"
                         className={inputClass}
-                        value={useSettingsStore((s) => s.ollamaEndpoint)}
+                        value={ollamaEndpoint}
                         onChange={(e) => useSettingsStore.getState().setApiKeys({ ollamaEndpoint: e.target.value })}
                         placeholder="http://localhost:11434"
                       />
@@ -728,3 +733,4 @@ export function SettingsPage() {
     </div>
   );
 }
+
