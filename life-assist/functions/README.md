@@ -25,8 +25,9 @@ and executed in the signed-in browser against that user's local stores.
    the frontend `.env`.
 
 3. **Enable App Check**: Project Settings  App Check  your web app 
-   register a **reCAPTCHA v3** provider. Copy the site key. The function
-   rejects requests without a valid App Check token.
+   register **reCAPTCHA Enterprise** with a score-based Web key. The key is
+   invisible to users; copy its public site key. The function rejects requests
+   without a valid App Check token.
 
 4. **Point this repo at your project**:
    ```bash
@@ -64,12 +65,11 @@ VITE_FIREBASE_API_KEY=...
 VITE_FIREBASE_AUTH_DOMAIN=...
 VITE_FIREBASE_PROJECT_ID=...
 VITE_FIREBASE_APP_ID=...
-VITE_RECAPTCHA_SITE_KEY=...
+VITE_RECAPTCHA_ENTERPRISE_SITE_KEY=...
 VITE_ASSISTANT_API_URL=https://us-central1-YOUR_PROJECT.cloudfunctions.net/assistantChat
 ```
 
-The first four come from step 2, the reCAPTCHA key from step 3, and the
-function URL from step 7. Once `VITE_ASSISTANT_API_URL` is set, the app
+The first four come from step 2, the reCAPTCHA key from step 3, the public Enterprise site key from step 3, and the function URL from step 7. Once `VITE_ASSISTANT_API_URL` is set, the app
 automatically switches from the local dev-key client to this backend (see
 `src/store/useAssistantStore.ts`'s `getClient()`) - no code changes needed,
 and Settings' API-key field simply stops being used.
