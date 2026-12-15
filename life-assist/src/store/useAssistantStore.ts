@@ -16,6 +16,7 @@ import type { AiClient } from '@/lib/ai/types';
 import type { ChatMessage } from '@/types';
 
 import { StubClient } from '@/lib/ai/stubClients';
+import { toLocalDateString } from '@/lib/time';
 
 export function getClient(): AiClient {
   const backendUrl = import.meta.env.VITE_ASSISTANT_API_URL;
@@ -71,6 +72,8 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
   setVoiceMode: (open) => set({ isVoiceModeOpen: open }),
 
   sendMessage: async (prompt) => {
+    prompt = prompt.trim();
+    if (!prompt || get().isThinking) return;
     const userMsg: ChatMessage = {
       id: createId(),
       role: 'user',
@@ -98,7 +101,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
           },
           execute: () => {
             const now = new Date();
-            return `Today's date is ${now.toISOString().split('T')[0]}, local time is ${now.toLocaleTimeString()}.`;
+            return `Today's date is ${toLocalDateString(now)}, local time is ${now.toLocaleTimeString()}.`;
           }
         },
         {
@@ -116,7 +119,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
             const task = useTasksStore.getState().addTask({
               title: args.title,
               priority: args.priority || 'medium',
-              dueDate: new Date().toISOString().split('T')[0],
+              dueDate: toLocalDateString(),
               dueTime: null
             });
             return `Task "${task.title}" added successfully for today.`;
@@ -241,14 +244,14 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
               return `Habit "${args.name}" not found. You can create a new habit by asking me.`;
             }
             
-            const dateStr = args.date || new Date().toISOString().split('T')[0];
+            const dateStr = args.date || toLocalDateString();
             const alreadyChecked = habit.checkIns.includes(dateStr);
             
             if (!alreadyChecked) {
               habitsStore.toggleDate(habit.id, dateStr);
-              progressStore.addXp(5);
-              uiStore.showToast(`"${habit.name}" completed! (+5 XP)`, 'success');
-              return `Successfully marked "${habit.name}" as completed for ${dateStr} and awarded 5 XP.`;
+              const awarded = progressStore.awardHabitCheckIn(habit.id, dateStr);
+              uiStore.showToast(`"${habit.name}" completed!${awarded ? ' (+5 XP)' : ''}`, 'success');
+              return `Marked "${habit.name}" as completed for ${dateStr}${awarded ? ' and awarded 5 XP' : ''}.`;
             }
             
             return `"${habit.name}" was already marked as completed for ${dateStr}.`;
@@ -302,7 +305,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
             const day = d.getDay();
             const diff = (day === 0 ? -6 : 1) - day;
             d.setDate(d.getDate() + diff);
-            const monday = args.weekOf || d.toISOString().split('T')[0];
+            const monday = args.weekOf || toLocalDateString(d);
 
             const goal = useGoalsStore.getState().addGoal({
               title: args.title,
@@ -313,7 +316,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
               milestoneTexts: args.milestones || [],
               autoReschedule: args.autoReschedule !== false,
             });
-            useUIStore.getState().showToast(`Weekly goal "${goal.title}" created! 📅`, 'success');
+            useUIStore.getState().showToast(`Weekly goal "${goal.title}" created! ??`, 'success');
             return `Weekly goal "${goal.title}" created for week of ${monday} with ${goal.milestones.length} milestones.`;
           }
         },
@@ -341,7 +344,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
               milestoneTexts: args.milestones || [],
               autoReschedule: args.autoReschedule !== false,
             });
-            useUIStore.getState().showToast(`Monthly goal "${goal.title}" created! 🗓️`, 'success');
+            useUIStore.getState().showToast(`Monthly goal "${goal.title}" created! ???`, 'success');
             return `Monthly goal "${goal.title}" created for ${monthOf} with ${goal.milestones.length} milestones.`;
           }
         },
@@ -382,35 +385,22 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
               const d = new Date(today);
               const day = d.getDay();
               d.setDate(d.getDate() + (7 - (day === 0 ? 7 : day) + 1));
-              const nextMon = d.toISOString().split('T')[0];
-              return `Goal "${goal.title}" rescheduled to week of ${nextMon}. Reload the app to see the update.`;
+              const nextMon = toLocalDateString(d);
+              return `No changes made. To reschedule "${goal.title}" to the week of ${nextMon}, use Goals.`;
             }
             if (goal.goalType === 'monthly') {
               return `Goal "${goal.title}" will roll to next month automatically on the next app load if auto-reschedule is on.`;
             }
-            return `Goal "${goal.title}" is an ongoing goal — update its target date manually.`;
+            return `Goal "${goal.title}" is an ongoing goal - update its target date manually.`;
           }
         }
 
       ];
 
-      let responseText = await client.send(history.slice(0, -1), prompt, tools);
-
-      // Strict brevity override: if response is too long, truncate to 2 sentences max
-      if (responseText.length > 250) {
-        const cleanResponse = responseText
-          .replace(/```[\s\S]*?```/g, '')
-          .replace(/`[^`]+`/g, '')
-          .replace(/[*#_\->[\]()|:]/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-
-        const sentences = cleanResponse.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
-        if (sentences.length > 2) {
-          responseText = sentences.slice(0, 2).join('. ') + '. I have successfully scheduled and created the requested updates, sir.';
-        } else {
-          responseText = cleanResponse;
-        }
+      const responseText = await client.send(history.slice(0, -1), prompt, tools);
+      if (!get().messages.some((message) => message.id === userMsg.id)) {
+        set({ isThinking: false });
+        return;
       }
 
       const assistantMsg: ChatMessage = {
@@ -419,7 +409,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
         text: responseText,
         timestamp: new Date().toISOString(),
       };
-      const withReply = [...withUser, assistantMsg];
+      const withReply = [...get().messages, assistantMsg];
       set({ messages: withReply, isThinking: false });
       persist(withReply);
     } catch (err) {
@@ -433,3 +423,4 @@ export const useAssistantStore = create<AssistantState>((set, get) => ({
     persist([WELCOME]);
   },
 }));
+

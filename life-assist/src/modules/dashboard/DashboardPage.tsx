@@ -37,7 +37,7 @@ export function DashboardPage() {
   const goals = useGoalsStore((s) => s.goals);
   const goalProgress = useGoalsStore((s) => s.goalProgress);
   const events = useCalendarStore((s) => s.events);
-  const addXp = useProgressStore((s) => s.addXp);
+  const awardHabitCheckIn = useProgressStore((s) => s.awardHabitCheckIn);
 
   const total = tasks.length;
   const completed = tasks.filter((t) => t.completed).length;
@@ -79,7 +79,7 @@ export function DashboardPage() {
 
         <p className="text-ink-muted text-sm mb-6">
           {total === 0
-            ? "You don't have any tasks yet — ask Jelly to plan your day."
+            ? "You don't have any tasks yet - ask Jelly to plan your day."
             : `${completed} of ${total} tasks done today. Keep going.`}
         </p>
 
@@ -141,7 +141,7 @@ export function DashboardPage() {
                       key={h.id}
                       onClick={() => {
                         toggleHabitToday(h.id);
-                        if (!done) addXp(5);
+                        if (!done) awardHabitCheckIn(h.id, today);
                       }}
                       aria-pressed={done}
                       className={`text-xs px-2.5 py-1.5 rounded-full border transition-colors ${
@@ -217,3 +217,4 @@ export function DashboardPage() {
     </div>
   );
 }
+

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { readJSON, writeJSON } from '@/lib/storage';
 import { createId } from '@/lib/id';
+import { toLocalDateString } from '@/lib/time';
 import type { Goal, GoalType } from '@/types';
 
 interface NewGoalInput {
@@ -30,19 +31,20 @@ function persist(goals: Goal[]) {
 }
 
 /** Get the ISO Monday of the current week */
-function currentWeekMonday(): string {
-  const d = new Date();
+function currentWeekMonday(date = new Date()): string {
+  const d = new Date(date);
+  d.setHours(12, 0, 0, 0);
   const day = d.getDay(); // 0=Sun
   const diff = (day === 0 ? -6 : 1) - day;
   d.setDate(d.getDate() + diff);
-  return d.toISOString().split('T')[0];
+  return toLocalDateString(d);
 }
 
 /** Get next week's Monday */
 function nextWeekMonday(weekOf: string): string {
-  const d = new Date(weekOf + 'T00:00:00');
+  const d = new Date(`${weekOf}T12:00:00`);
   d.setDate(d.getDate() + 7);
-  return d.toISOString().split('T')[0];
+  return toLocalDateString(d);
 }
 
 /** Get next month string from "YYYY-MM" */
@@ -125,7 +127,7 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
   },
 
   rescheduleOverdue: () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = toLocalDateString(new Date());
     const todayYM = today.slice(0, 7);
     const thisMonday = currentWeekMonday();
     const goals = get().goals;
@@ -175,3 +177,4 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
     persist(goals);
   },
 }));
+

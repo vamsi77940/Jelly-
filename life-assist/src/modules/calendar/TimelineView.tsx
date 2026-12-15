@@ -8,6 +8,7 @@ interface TimelineViewProps {
   tasks: Task[];
   events: CalendarEvent[];
   onHourClick: (time: string) => void;
+  onEditEvent: (id: string) => void;
   onDeleteEvent: (id: string) => void;
   onToggleTask: (id: string) => void;
 }
@@ -45,6 +46,7 @@ export function TimelineView({
   tasks,
   events,
   onHourClick,
+  onEditEvent,
   onDeleteEvent,
   onToggleTask,
 }: TimelineViewProps) {
@@ -89,7 +91,9 @@ export function TimelineView({
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="h-2 w-2 rounded-full bg-accent-cyan shadow-glow" />
-                  <span className="font-medium truncate">{event.title}</span>
+                  <button onClick={() => onEditEvent(event.id)} className="font-medium truncate text-left hover:underline" aria-label={`Edit ${event.title}`}>
+                    {event.title}
+                  </button>
                   <span className="text-[10px] px-2 py-0.5 rounded-md border border-white/10 text-ink-muted uppercase font-mono">
                     {event.category}
                   </span>
@@ -174,7 +178,9 @@ export function TimelineView({
                             <div className="flex items-center gap-2 min-w-0">
                               <Clock size={12} className="shrink-0" />
                               <span className="font-mono text-xs opacity-75">{event.time}</span>
-                              <span className="font-medium truncate text-ink-primary">{event.title}</span>
+                              <button onClick={() => onEditEvent(event.id)} className="font-medium truncate text-left text-ink-primary hover:underline" aria-label={`Edit ${event.title}`}>
+                                {event.title}
+                              </button>
                             </div>
                             <IconButton
                               label="Delete event"
@@ -212,3 +218,4 @@ export function TimelineView({
     </div>
   );
 }
+

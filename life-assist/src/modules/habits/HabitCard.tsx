@@ -25,7 +25,7 @@ export function HabitCard({ habit }: { habit: Habit }) {
   const weeklyProgress = useHabitsStore((s) => s.weeklyProgress);
   const currentStreak = useHabitsStore((s) => s.currentStreak);
   const showToast = useUIStore((s) => s.showToast);
-  const addXp = useProgressStore((s) => s.addXp);
+  const awardHabitCheckIn = useProgressStore((s) => s.awardHabitCheckIn);
 
   const doneToday = habit.checkIns.includes(todayKey());
   const progress = weeklyProgress(habit);
@@ -37,8 +37,8 @@ export function HabitCard({ habit }: { habit: Habit }) {
         onClick={() => {
           toggleToday(habit.id);
           if (!doneToday) {
-            addXp(5);
-            showToast(`${habit.name} checked off for today.`, 'success');
+            const awarded = awardHabitCheckIn(habit.id, todayKey());
+            showToast(`${habit.name} checked off for today.${awarded ? ' (+5 XP)' : ''}`, 'success');
           }
         }}
         aria-pressed={doneToday}
@@ -85,3 +85,4 @@ export function HabitCard({ habit }: { habit: Habit }) {
     </Card>
   );
 }
+

@@ -8,7 +8,7 @@ import { useUIStore } from '@/store/useUIStore';
 import { useProgressStore } from '@/store/useProgressStore';
 import type { Goal } from '@/types';
 
-/* ── helpers ── */
+/* �� helpers �� */
 function getDaysRemaining(target: string | null): number | null {
   if (!target) return null;
   const now = new Date();
@@ -34,7 +34,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
   const deleteGoal = useGoalsStore((s) => s.deleteGoal);
   const goalProgress = useGoalsStore((s) => s.goalProgress);
   const showToast = useUIStore((s) => s.showToast);
-  const addXp = useProgressStore((s) => s.addXp);
+  const awardGoalMilestone = useProgressStore((s) => s.awardGoalMilestone);
 
   const progress = goalProgress(goal);
   const typeConf = TYPE_CONFIG[goal.goalType] ?? TYPE_CONFIG.ongoing;
@@ -142,7 +142,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
                   checked={m.completed}
                   onChange={() => {
                     toggleMilestone(goal.id, m.id);
-                    if (!m.completed) addXp(10);
+                    if (!m.completed) awardGoalMilestone(goal.id, m.id);
                   }}
                   className="h-4 w-4 accent-accent-cyan"
                 />
@@ -157,3 +157,4 @@ export function GoalCard({ goal }: { goal: Goal }) {
     </Card>
   );
 }
+

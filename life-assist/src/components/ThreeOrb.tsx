@@ -16,7 +16,6 @@ export function ThreeOrb({ size = 320, state = 'idle', showControls = true }: Th
     if (!container) return;
     const scene = createOrbScene(container);
     sceneRef.current = scene;
-    scene.updateState(state);
     return () => {
       scene.dispose();
       sceneRef.current = null;
@@ -96,4 +95,5 @@ export function ThreeOrb({ size = 320, state = 'idle', showControls = true }: Th
     </div>
   );
 }
+
 

@@ -18,7 +18,7 @@ import { useFocusStore } from '@/store/useFocusStore';
 import { useProgressStore } from '@/store/useProgressStore';
 import { useNudgesStore } from '@/store/useNudgesStore';
 import { useNotificationLogStore } from '@/store/useNotificationLogStore';
-import { usePwaStore } from '@/store/usePwaStore';
+import { usePwaStore, type InstallPromptEvent } from '@/store/usePwaStore';
 import './index.css';
 
 if ('serviceWorker' in navigator) {
@@ -31,8 +31,10 @@ if ('serviceWorker' in navigator) {
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
-  usePwaStore.getState().setDeferredPrompt(e);
+  usePwaStore.getState().setDeferredPrompt(e as InstallPromptEvent);
 });
+
+window.addEventListener('appinstalled', () => usePwaStore.getState().clearDeferredPrompt());
 
 // Register rehydration callbacks for Firebase sync hot-reloads
 registerRehydrateCallback(() => useTasksStore.getState().hydrate());
@@ -56,7 +58,7 @@ const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement)
 // async). So: render a splash immediately, hydrate storage in the
 // background, re-sync each store from the now-populated cache, then swap
 // in the real app. Each store's `hydrate()` action re-reads exactly the
-// same way its initial state did — see store/use*Store.ts.
+// same way its initial state did - see store/use*Store.ts.
 root.render(<LoadingScreen />);
 
 async function bootstrap() {
@@ -89,3 +91,4 @@ async function bootstrap() {
 }
 
 void bootstrap();
+

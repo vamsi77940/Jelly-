@@ -65,10 +65,38 @@ export const useSyncStore = create<SyncState>((_set, get) => ({
     const auth = getFirebaseAuth();
     if (!auth) throw new Error('Authentication is not configured.');
 
-    // Clear local database before sign-in to protect privacy and prevent data leakage/mixing
-    await clearAllData();
-    // Perform log in
-    await signInWithEmailAndPassword(auth, email, password);
+    // Let any sync for the current identity finish before changing accounts.
+    await waitForSyncIdle();
+    let authenticated = false;
+    // Pause writes while the identity changes. Authenticate first so a typo or
+    // rejected password never erases the current device's local data.
+    authTransitionInProgress = true;
+    if (changeListenerUnsubscribe) {
+      changeListenerUnsubscribe();
+      changeListenerUnsubscribe = null;
+    }
+
+    try {
+      const credential = await signInWithEmailAndPassword(auth, email, password);
+      authenticated = true;
+      // Do not merge another account's cloud data with the previous local user.
+      await clearAllData();
+      authTransitionInProgress = false;
+      setupBackgroundSyncListener(credential.user.uid);
+      await performTwoWaySync(credential.user.uid);
+    } catch (error) {
+      if (authenticated) {
+        // Cleanup failed after the identity changed. Keep sync paused so old
+        // local data cannot be uploaded into the newly authenticated account.
+        useSyncStore.setState({ syncStatus: 'error' });
+      } else {
+        authTransitionInProgress = false;
+        // A rejected login leaves the original account/data intact; resume it.
+        const currentUser = auth.currentUser;
+        if (currentUser) setupBackgroundSyncListener(currentUser.uid);
+      }
+      throw error;
+    }
   },
   logOut: async () => {
     const auth = getFirebaseAuth();
@@ -82,6 +110,13 @@ export const useSyncStore = create<SyncState>((_set, get) => ({
 }));
 
 let isSyncRunning = false;
+let syncIdleWaiters: Array<() => void> = [];
+let authTransitionInProgress = false;
+const deviceOnlyKeys = new Set(['geminiApiKey', 'openAIApiKey', 'claudeApiKey', 'openRouterApiKey', 'ollamaEndpoint']);
+
+function canSyncKey(key: string): boolean {
+  return !key.startsWith('__') && !deviceOnlyKeys.has(key);
+}
 let changeListenerUnsubscribe: (() => void) | null = null;
 
 export function initializeSync(): void {
@@ -123,6 +158,9 @@ export function initializeSync(): void {
         email: user.email || null,
         isAnonymous: user.isAnonymous,
       });
+      // logIn handles the user switch after credentials are verified and local
+      // data is cleared. Avoid racing its cleanup with an initial cloud sync.
+      if (authTransitionInProgress) return;
       // Start background change listener
       setupBackgroundSyncListener(user.uid);
       // Run initial sync
@@ -166,6 +204,7 @@ async function performTwoWaySync(uid: string): Promise<void> {
     const remoteData = new Map<string, { value: unknown; updatedAt: number }>();
     
     snapshot.forEach((d) => {
+      if (!canSyncKey(d.id)) return;
       const data = d.data();
       if (data && typeof data.updatedAt === 'number') {
         remoteData.set(d.id, {
@@ -180,7 +219,7 @@ async function performTwoWaySync(uid: string): Promise<void> {
     const localData = new Map<string, { value: unknown; updatedAt: number }>();
     localRows.forEach((row) => {
       // Ignore migration markers and system keys
-      if (!row.key.startsWith('__')) {
+      if (canSyncKey(row.key)) {
         localData.set(row.key, {
           value: row.value,
           updatedAt: row.updatedAt ?? 0,
@@ -234,7 +273,14 @@ async function performTwoWaySync(uid: string): Promise<void> {
     useSyncStore.setState({ syncStatus: 'error' });
   } finally {
     isSyncRunning = false;
+    syncIdleWaiters.forEach((resolve) => resolve());
+    syncIdleWaiters = [];
   }
+}
+
+function waitForSyncIdle(): Promise<void> {
+  if (!isSyncRunning) return Promise.resolve();
+  return new Promise((resolve) => syncIdleWaiters.push(resolve));
 }
 
 function setupBackgroundSyncListener(uid: string): void {
@@ -245,7 +291,7 @@ function setupBackgroundSyncListener(uid: string): void {
   // Hook into storage writes to push to firestore in real time
   changeListenerUnsubscribe = addStorageChangeListener((name, value, updatedAt) => {
     // Ignore internal keys
-    if (name.startsWith('__')) return;
+    if (!canSyncKey(name)) return;
 
     if (!navigator.onLine) {
       useSyncStore.setState({ syncStatus: 'offline' });
@@ -264,3 +310,4 @@ function setupBackgroundSyncListener(uid: string): void {
     });
   });
 }
+

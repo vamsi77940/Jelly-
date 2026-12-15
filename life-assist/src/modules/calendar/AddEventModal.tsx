@@ -15,7 +15,14 @@ export function AddEventModal({ defaultDate }: AddEventModalProps) {
   const modalPayload = useUIStore((s) => s.modalPayload);
   const closeModal = useUIStore((s) => s.closeModal);
   const showToast = useUIStore((s) => s.showToast);
+  const events = useCalendarStore((s) => s.events);
   const addEvent = useCalendarStore((s) => s.addEvent);
+  const updateEvent = useCalendarStore((s) => s.updateEvent);
+  const eventId = modalPayload && typeof modalPayload === 'object' && 'eventId' in modalPayload
+    ? String((modalPayload as { eventId: unknown }).eventId)
+    : null;
+  const eventToEdit = eventId ? events.find((event) => event.id === eventId) : null;
+  const editMode = Boolean(eventToEdit);
 
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(defaultDate);
@@ -24,7 +31,12 @@ export function AddEventModal({ defaultDate }: AddEventModalProps) {
 
   useEffect(() => {
     if (isOpen) {
-      if (modalPayload && typeof modalPayload === 'object') {
+      if (eventToEdit) {
+        setTitle(eventToEdit.title);
+        setDate(eventToEdit.date);
+        setTime(eventToEdit.time || '');
+        setCategory(eventToEdit.category);
+      } else if (modalPayload && typeof modalPayload === 'object') {
         const payload = modalPayload as { date?: string; time?: string };
         if (payload.date) setDate(payload.date);
         if (payload.time) setTime(payload.time);
@@ -34,7 +46,7 @@ export function AddEventModal({ defaultDate }: AddEventModalProps) {
         setDate(defaultDate);
       }
     }
-  }, [isOpen, defaultDate, modalPayload]);
+  }, [isOpen, defaultDate, modalPayload, eventToEdit]);
 
   function reset() {
     setTitle('');
@@ -44,15 +56,24 @@ export function AddEventModal({ defaultDate }: AddEventModalProps) {
 
   function handleSubmit() {
     if (!title.trim() || !date) return;
-    addEvent({ title, date, time: time || null, category });
-    showToast('Event added.', 'success');
-    reset();
-    closeModal();
+    try {
+      if (editMode && eventToEdit) {
+        updateEvent(eventToEdit.id, { title, date, time: time || null, category });
+        showToast('Event updated.', 'success');
+      } else {
+        addEvent({ title, date, time: time || null, category });
+        showToast('Event added.', 'success');
+      }
+      reset();
+      closeModal();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Could not save the event.', 'warning');
+    }
   }
 
   return (
     <Modal
-      title="New event"
+      title={editMode ? 'Edit event' : 'New event'}
       isOpen={isOpen}
       onClose={() => {
         reset();
@@ -64,7 +85,7 @@ export function AddEventModal({ defaultDate }: AddEventModalProps) {
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={!title.trim() || !date}>
-            Add event
+            {editMode ? 'Save changes' : 'Add event'}
           </Button>
         </>
       }
@@ -114,3 +135,4 @@ export function AddEventModal({ defaultDate }: AddEventModalProps) {
     </Modal>
   );
 }
+

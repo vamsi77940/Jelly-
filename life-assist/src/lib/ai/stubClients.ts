@@ -1,4 +1,4 @@
-import type { AiClient, AiTool } from './types';
+import type { AiClient } from './types';
 
 export class StubClient implements AiClient {
   label: string;
@@ -11,7 +11,8 @@ export class StubClient implements AiClient {
     return false;
   }
 
-  async send(_history: { role: 'user' | 'model'; text: string }[], _prompt: string, _tools?: AiTool[]): Promise<string> {
+  async send(): Promise<string> {
     return `[${this.providerName} Integration] Currently, only Google Gemini is fully implemented for local use. Please switch to Gemini in settings or deploy the secure backend.`;
   }
 }
+
