@@ -100,6 +100,7 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 This repository keeps the app in `life-assist/`. For the `jelly` Vercel project, set:
 
 - **Root Directory**: `life-assist`
+- **Node.js Runtime**: `24.x`
 - **Framework Preset**: Vite
 - **Install Command**: `npm ci`
 - **Build Command**: `npm run build`
