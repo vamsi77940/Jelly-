@@ -1,6 +1,6 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAnalytics, type Analytics } from 'firebase/analytics';
-import { initializeAppCheck, ReCaptchaV3Provider, getToken, type AppCheck } from 'firebase/app-check';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken, type AppCheck } from 'firebase/app-check';
 import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
@@ -21,7 +21,7 @@ function isAppCheckConfigured(): boolean {
   return Boolean(
     import.meta.env.VITE_FIREBASE_API_KEY &&
       import.meta.env.VITE_FIREBASE_PROJECT_ID &&
-      import.meta.env.VITE_RECAPTCHA_SITE_KEY
+      import.meta.env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY
   );
 }
 
@@ -45,9 +45,9 @@ function ensureInitialized(): void {
     analytics = getAnalytics(app);
   }
 
-  if (import.meta.env.VITE_RECAPTCHA_SITE_KEY) {
+  if (import.meta.env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY) {
     appCheck = initializeAppCheck(app, {
-      provider: new ReCaptchaV3Provider(import.meta.env.VITE_RECAPTCHA_SITE_KEY as string),
+      provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY),
       isTokenAutoRefreshEnabled: true,
     });
   }
@@ -99,4 +99,3 @@ export async function getFirebaseIdToken(): Promise<string | null> {
 }
 
 export { isAppCheckConfigured as isSecureBackendConfigured };
-
